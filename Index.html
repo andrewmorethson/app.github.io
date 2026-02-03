@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guardian AI - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { background-color: #0d1117; color: #e6edf3; font-family: sans-serif; }
+        .chart-placeholder { background: linear-gradient(180deg, rgba(59,130,246,0.2) 0%, rgba(13,17,23,0) 100%); }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-6xl mx-auto">
+        <nav class="flex justify-between items-center mb-10">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600 p-2 rounded-xl shadow-lg shadow-blue-500/20">
+                    <i data-lucide="zap" class="text-white"></i>
+                </div>
+                <h1 class="text-2xl font-black tracking-tighter italic">GUARDIAN<span class="text-blue-500 font-normal">AI</span></h1>
+            </div>
+            <div class="flex gap-5 text-gray-400">
+                <i data-lucide="wallet" class="cursor-pointer hover:text-white"></i>
+                <i data-lucide="settings" class="cursor-pointer hover:text-white"></i>
+            </div>
+        </nav>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <section class="lg:col-span-2">
+                <div class="bg-[#161b22] border border-[#30363d] rounded-2xl p-6 mb-8">
+                    <div class="flex justify-between items-end mb-6">
+                        <div>
+                            <p class="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-1">Banca Atual (BRL)</p>
+                            <h2 id="balance" class="text-5xl font-black text-white tracking-tighter">R$ 100,00</h2>
+                        </div>
+                        <span class="bg-green-500/10 text-green-400 text-xs font-bold px-3 py-1 rounded-full border border-green-500/20">+0.00%</span>
+                    </div>
+                    <div class="h-48 w-full border-b border-l border-[#30363d] relative overflow-hidden chart-placeholder rounded-b-lg">
+                        <svg class="absolute bottom-0 w-full h-full" viewBox="0 0 400 100" preserveAspectRatio="none">
+                            <path d="M0,80 Q50,75 100,70 T200,60 T300,50 T400,40 V100 H0 Z" fill="rgba(59,130,246,0.1)"></path>
+                            <path d="M0,80 Q50,75 100,70 T200,60 T300,50 T400,40" fill="none" stroke="#3b82f6" stroke-width="3"></path>
+                        </svg>
+                    </div>
+                </div>
+
+                <h3 class="text-gray-500 font-bold uppercase text-[10px] tracking-[0.2em] mb-6 flex items-center gap-2">
+                    <span class="w-2 h-2 bg-blue-500 rounded-full animate-ping"></span> Live Signal Feed
+                </h3>
+                <div id="signal-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-[#161b22] border border-[#30363d] p-5 rounded-2xl opacity-50">
+                        <p class="text-xs text-center text-gray-500 uppercase font-bold tracking-widest">Aguardando Conexão Supabase...</p>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="space-y-6">
+                <div class="bg-gradient-to-br from-blue-600 to-blue-800 rounded-2xl p-6 text-white shadow-xl shadow-blue-900/20 text-center">
+                    <h4 class="font-bold text-sm mb-1 uppercase tracking-widest">Status da Operação</h4>
+                    <p id="status" class="text-[10px] bg-black/20 rounded py-1 mb-4 font-bold">AGUARDANDO CONFIGURAÇÃO</p>
+                    <div class="text-left space-y-2 border-t border-white/10 pt-4">
+                        <div class="flex justify-between text-[10px]"><span>ESTRATÉGIA</span> <span>NEWS SCALPER</span></div>
+                        <div class="flex justify-between text-[10px]"><span>ATIVOS</span> <span>B3 + CRIPTO</span></div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <script>
+        // Inicializa Ícones
+        lucide.createIcons();
+
+        // ⚠️ INSIRA SEUS DADOS AQUI PARA O REALTIME FUNCIONAR
+        const SUPABASE_URL = "https://puwjojeeuvtfzevkvzjd.supabase.co";
+        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB1d2pvamVldXZ0Znpldmt2empkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzAwNjI4ODMsImV4cCI6MjA4NTYzODg4M30.pxD3Yziy-4f1bsYDftqmmQNKN35qXFpabL6B_DnO6SU";
+
+        if (SUPABASE_URL !== "SUA_URL_AQUI") {
+            const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            document.getElementById('status').innerText = "LIVE - MONITORANDO";
+
+            // Função para renderizar cards
+            async function loadTrades() {
+                const { data } = await supabase.from('log_oportunidades').select('*').order('created_at', { ascending: false });
+                if (data) render(data);
+            }
+
+            function render(trades) {
+                const container = document.getElementById('signal-container');
+                container.innerHTML = trades.map(t => `
+                    <div class="bg-[#161b22] border border-[#30363d] p-5 rounded-2xl hover:border-blue-500/50 transition-all">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="font-bold text-lg text-white">${t.ativo}</span>
+                            <span class="text-sm font-black ${t.score_confianca >= 8 ? 'text-green-400' : 'text-yellow-500'}">${t.score_confianca}/10</span>
+                        </div>
+                        <p class="text-xs text-gray-400 mb-4 italic line-clamp-2">"${t.motivo_fato_relevante}"</p>
+                        <div class="flex justify-between items-center pt-4 border-t border-[#30363d]">
+                            <span class="text-[9px] text-gray-600">${new Date(t.created_at).toLocaleTimeString()}</span>
+                            <span class="text-[10px] text-blue-500 font-bold uppercase cursor-pointer">Detalhes</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            loadTrades();
+
+            // Realtime Subscribe
+            supabase.channel('custom-all-channel')
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'log_oportunidades' }, payload => {
+                loadTrades();
+            }).subscribe();
+        }
+    </script>
+</body>
+</html>
